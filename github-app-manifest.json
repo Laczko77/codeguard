@@ -1,0 +1,21 @@
+{
+  "name": "CodeGuard AI",
+  "url": "https://github.com/Laczko77/codeguard",
+  "hook_attributes": {
+    "url": "https://example.com/webhooks/github",
+    "active": true
+  },
+  "public": false,
+  "default_permissions": {
+    "contents": "read",
+    "pull_requests": "write",
+    "issues": "write",
+    "metadata": "read"
+  },
+  "default_events": [
+    "pull_request",
+    "issue_comment",
+    "pull_request_review_comment",
+    "push"
+  ]
+}

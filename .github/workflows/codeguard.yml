@@ -1,0 +1,45 @@
+name: CodeGuard AI PR Review
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: codeguard-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  codeguard-review:
+    name: CodeGuard AI Review
+    runs-on: ubuntu-latest
+    # Fail-open guarantee: CodeGuard errors must never block CI/CD or PR merges.
+    continue-on-error: true
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install CodeGuard AI
+        run: pip install --no-cache-dir -e ".[rag,agents]"
+
+      - name: Run CodeGuard AI (fail-open)
+        env:
+          CODEGUARD_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CODEGUARD_GEMINI_API_KEY: ${{ secrets.CODEGUARD_GEMINI_API_KEY }}
+          CODEGUARD_GROQ_API_KEY: ${{ secrets.CODEGUARD_GROQ_API_KEY }}
+          CODEGUARD_LANGFUSE_PUBLIC_KEY: ${{ secrets.CODEGUARD_LANGFUSE_PUBLIC_KEY }}
+          CODEGUARD_LANGFUSE_SECRET_KEY: ${{ secrets.CODEGUARD_LANGFUSE_SECRET_KEY }}
+        run: python -m codeguard.cli review --event-path "${{ github.event_path }}"
