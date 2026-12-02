@@ -1,0 +1,42 @@
+name: CodeGuard AI Incremental RAG Index
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeguard-index-main
+  cancel-in-progress: false
+
+jobs:
+  incremental-index:
+    name: Incremental AST & Docs Indexing
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install CodeGuard AI with RAG dependencies
+        run: pip install --no-cache-dir -e ".[rag]"
+
+      - name: Run incremental Qdrant indexing
+        env:
+          CODEGUARD_QDRANT_URL: ${{ secrets.CODEGUARD_QDRANT_URL }}
+          CODEGUARD_QDRANT_API_KEY: ${{ secrets.CODEGUARD_QDRANT_API_KEY }}
+        run: |
+          python -m codeguard.cli index --repo-path . --incremental \
+            --base-ref "${{ github.event.before }}" --head-ref "${{ github.sha }}"
