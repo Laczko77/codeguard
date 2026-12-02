@@ -1,0 +1,41 @@
+name: CodeGuard AI Eval Pipeline
+
+on:
+  pull_request:
+    paths:
+      - "src/codeguard/prompts/**"
+      - "src/codeguard/rag/**"
+      - "src/codeguard/agents/**"
+      - "src/codeguard/llm/**"
+      - "src/codeguard/evals/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deepeval-suite:
+    name: DeepEval Golden Dataset Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install CodeGuard AI with Eval dependencies
+        run: pip install --no-cache-dir -e ".[dev,rag,agents,evals]"
+
+      - name: Run unit tests and Golden Dataset DeepEval suite
+        env:
+          CODEGUARD_GEMINI_API_KEY: ${{ secrets.CODEGUARD_GEMINI_API_KEY }}
+          CODEGUARD_GROQ_API_KEY: ${{ secrets.CODEGUARD_GROQ_API_KEY }}
+        run: |
+          pytest -v tests/test_evals.py
+          python -m codeguard.cli eval --offline-smoke >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
